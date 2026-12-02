@@ -77,7 +77,11 @@ export async function getEventById(req, res, next) {
 // Yeni etkinlik oluştur
 export async function createEvent(req, res, next) {
   try {
-    const newEvent = await Event.create(req.body ?? {});
+
+    const newEvent = await Event.create({
+  ...(req.body ?? {}),
+  owner: req.user.id
+});
 
     res.status(201).json(newEvent);
   } catch (err) {
@@ -111,12 +115,7 @@ export async function updateEvent(req, res, next) {
       });
     }
 
-    const protectedFields = [
-      "_id",
-      "createdAt",
-      "updatedAt",
-      "__v"
-    ];
+    const protectedFields = ["_id", "createdAt", "updatedAt", "__v", "owner"];
 
     const forbiddenField = Object.keys(updates).find(
       (field) => protectedFields.includes(field)
@@ -127,19 +126,21 @@ export async function updateEvent(req, res, next) {
         error: { message: `${forbiddenField} cannot be changed` }
       });
     }
+const event = await Event.findById(id);
 
-    const updatedEvent = await Event.findByIdAndUpdate(
-      id,
-      updates,
-      {
-        returnDocument: "after",
-        runValidators: true
-      }
-    );
+if (!event) return notFound(res);
 
-    if (!updatedEvent) {
-      return notFound(res);
-    }
+if (event.owner.toString() !== req.user.id) {
+  return res.status(403).json({
+    error: { message: "Forbidden" }
+  });
+}
+
+const updatedEvent = await Event.findByIdAndUpdate(
+  id,
+  updates,
+  { returnDocument: "after", runValidators: true }
+);
 
     res.json(updatedEvent);
   } catch (err) {
@@ -155,21 +156,27 @@ export async function updateEvent(req, res, next) {
 
 // Etkinliği sil
 export async function deleteEvent(req, res, next) {
+
   try {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
-      return notFound(res);
+    if (!mongoose.isValidObjectId(id)) return notFound(res);
+
+    const event = await Event.findById(id);
+
+    if (!event) return notFound(res);
+
+    if (event.owner.toString() !== req.user.id) {
+      return res.status(403).json({
+        error: { message: "Forbidden" }
+      });
     }
 
-    const deletedEvent = await Event.findByIdAndDelete(id);
-
-    if (!deletedEvent) {
-      return notFound(res);
-    }
+    await Event.findByIdAndDelete(id);
 
     res.status(204).end();
   } catch (err) {
     next(err);
   }
-}
+
+ }
