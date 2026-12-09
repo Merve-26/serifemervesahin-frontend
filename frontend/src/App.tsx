@@ -17,6 +17,7 @@ import AdminPage from "./pages/AdminPage";
 import AddEventPage from "./pages/AddEventPage";
 import EditEventPage from "./pages/EditEventPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   const location = useLocation();
@@ -40,9 +41,32 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/new" element={<AddEventPage />} />
-          <Route path="/admin/:id/edit" element={<EditEventPage />} />
+          <Route
+  path="/admin"
+  element={
+    <ProtectedRoute>
+      <AdminPage />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/new"
+  element={
+    <ProtectedRoute>
+      <AddEventPage />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/:id/edit"
+  element={
+    <ProtectedRoute>
+      <EditEventPage />
+    </ProtectedRoute>
+  }
+/>
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

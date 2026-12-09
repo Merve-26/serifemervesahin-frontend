@@ -8,7 +8,8 @@ export type Category =
   | "Spor";
 
 export interface CampusEvent {
-  id: string;
+  _id: string;
+  owner: string;
   title: string;
   category: Category;
   capacity: number;

@@ -33,5 +33,5 @@ export function findEventById(
   eventList: CampusEvent[],
   id: string,
 ): CampusEvent | undefined {
-  return eventList.find((event) => event.id === id);
+  return eventList.find((event) => event._id === id);
 }

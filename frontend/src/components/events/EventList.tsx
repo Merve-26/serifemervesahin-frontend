@@ -9,7 +9,7 @@ interface EventListProps {
 
 function EventList({
   events,
-  emptyText = "Gösterilecek etkinlik bulunamadı.",
+  emptyText = "Henüz etkinlik yok.",
 }: EventListProps) {
   if (events.length === 0) {
     return <p>{emptyText}</p>;
@@ -19,7 +19,7 @@ function EventList({
     <div className="etkinlik-listesi">
       {events.map((event) => (
         <EventCard
-          key={event.id}
+          key={event._id}
           event={event}
         />
       ))}

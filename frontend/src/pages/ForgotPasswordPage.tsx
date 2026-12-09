@@ -34,7 +34,7 @@ function ForgotPasswordPage() {
         <button type="submit">Bağlantı Gönder</button>
       </form>
 
-      {message && <p>{message}</p>}
+      {message && <p role="alert">{message}</p>}
 
       <p>
         <Link to="/login">Giriş sayfasına dön</Link>

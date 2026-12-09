@@ -2,12 +2,17 @@
 import type { CampusEvent } from "../../types/campus-event";
 import { formatDate } from "../../utils/format-date";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 interface EventDetailProps {
   event: CampusEvent;
 }
 
 function EventDetail({ event }: EventDetailProps) {
+  const { user } = useAuth();
+
+  const isOwner = user?._id === event.owner;
+
   return (
     <section>
       <h2>{event.title}</h2>
@@ -27,12 +32,17 @@ function EventDetail({ event }: EventDetailProps) {
       <p><strong>Kapasite:</strong> {event.capacity} kişi</p>
       <p>{event.description}</p>
 
-      <Link to={`/admin/${event.id}/edit`}>
-        Etkinliği Güncelle
-      </Link>
+      {isOwner && (
+        <Link
+          to={`/admin/${event._id}/edit`}
+          className="primary-button"
+        >
+          Etkinliği Güncelle
+        </Link>
+      )}
 
-      <Link to="/events">
-        Etkinliklere dön
+      <Link to="/events" className="primary-button">
+        Etkinliklere Dön
       </Link>
     </section>
   );

@@ -1,23 +1,48 @@
 
-import { useState } from "react";
-import { useEvents } from "../context/EventsContext";
-import type { Category } from "../types/campus-event";
-import { searchEvents, filterByCategory } from "../utils/filter-events";
+import { useEffect, useState } from "react";
+import type { Category, CampusEvent } from "../types/campus-event";
+import { getEvents } from "../api/event-service";
+import { getApiErrorMessage } from "../api/client";
 import EventList from "../components/events/EventList";
 import EventFilter from "../components/events/EventFilter";
 
 function EventsPage() {
-  const { events } = useEvents();
-
   const [searchText, setSearchText] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<Category | "">("");
+  const [events, setEvents] = useState<CampusEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filteredEvents = filterByCategory(
-    searchEvents(events, searchText),
-    selectedCategory,
-  );
+  const categories: Category[] = [
+  "Seminer",
+  "Atölye",
+  "Söyleşi",
+  "Yarışma",
+  "Konser",
+  "Spor",
+  ];
 
-  const categories = [...new Set(events.map((event) => event.category))];
+  useEffect(() => {
+    async function loadEvents() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const data = await getEvents({
+          search: searchText,
+          category: selectedCategory,
+        });
+
+        setEvents(data);
+      } catch (err) {
+        setError(getApiErrorMessage(err));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadEvents();
+  }, [searchText, selectedCategory]);
 
   return (
     <section>
@@ -31,16 +56,22 @@ function EventsPage() {
         onCategoryChange={setSelectedCategory}
       />
 
-      <p>
-        {filteredEvents.length === 0
-          ? "Aramanızla eşleşen etkinlik bulunamadı."
-          : `${filteredEvents.length} etkinlik bulundu.`}
-      </p>
+      {loading ? (
+       <p>Yükleniyor...</p>
+      ) : error ? (
+        <p role="alert">{error}</p>
+      ) : (
+        <>
+          {events.length > 0 && (
+  <p>{events.length} etkinlik bulundu.</p>
+)}
 
-      <EventList
-        events={filteredEvents}
-        emptyText="Aramanızla eşleşen etkinlik bulunamadı."
-      />
+          <EventList
+  events={events}
+  emptyText="Aramanızla eşleşen etkinlik bulunamadı."
+/>
+        </>
+      )}
     </section>
   );
 }

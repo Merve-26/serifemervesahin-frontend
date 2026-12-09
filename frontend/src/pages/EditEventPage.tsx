@@ -1,50 +1,100 @@
 
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import EventForm from "../components/forms/EventForm";
 import NotFoundPage from "./NotFoundPage";
 import { useEvents } from "../context/EventsContext";
-import { findEventById } from "../utils/filter-events";
-import type { EventFormData } from "../types/campus-event";
+import { useAuth } from "../context/AuthContext";
+import { getEventById } from "../api/event-service";
+import { getApiErrorMessage } from "../api/client";
+import { apiDateToInputDate, inputDateToApiDate } from "../utils/date-converter";
+import type { CampusEvent, EventFormData } from "../types/campus-event";
 
 function EditEventPage() {
   const { id } = useParams<{ id: string }>();
-  const { events, updateEvent } = useEvents();
+  const { updateEvent } = useEvents();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  const event = id ? findEventById(events, id) : undefined;
+  const [event, setEvent] = useState<CampusEvent | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    async function loadEvent() {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const data = await getEventById(id);
+        setEvent(data);
+      } catch (error) {
+        setMessage(getApiErrorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadEvent();
+  }, [id]);
+
+  async function handleUpdate(data: EventFormData) {
+    if (!event) return;
+
+    setMessage("");
+
+    try {
+      await updateEvent(event._id, {
+        title: data.title,
+        category: data.category as CampusEvent["category"],
+        date: inputDateToApiDate(data.date),
+        time: data.time,
+        location: data.location,
+        capacity: Number(data.capacity),
+        description: data.description,
+        image: data.image,
+      });
+
+      navigate("/admin");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Bir hata oluştu.",
+      );
+    }
+  }
+
+  if (authLoading || loading) {
+    return <p>Yükleniyor...</p>;
+  }
+
+  if (!user) {
+    return <p>Giriş yapmalısınız.</p>;
+  }
+
+  if (message && !event) {
+  return <p role="alert">{message}</p>;
+  }
 
   if (!event) {
     return <NotFoundPage />;
   }
 
-  const currentEvent = event;
+  if (event.owner !== user._id) {
+    return <p>Bu etkinlik size ait değil.</p>;
+  }
 
   const initialData: EventFormData = {
-    title: currentEvent.title,
-    category: currentEvent.category,
-    date: currentEvent.date.split("-").reverse().join("-"),
-    time: currentEvent.time,
-    location: currentEvent.location,
-    capacity: String(currentEvent.capacity),
-    description: currentEvent.description,
-    image: currentEvent.image ?? "",
+    title: event.title,
+    category: event.category,
+    date: apiDateToInputDate(event.date),
+    time: event.time,
+    location: event.location,
+    capacity: String(event.capacity),
+    description: event.description,
+    image: event.image ?? "",
   };
-
-  function handleUpdate(data: EventFormData) {
-    updateEvent(currentEvent.id, {
-      ...currentEvent,
-      title: data.title,
-      category: data.category as typeof currentEvent.category,
-      date: data.date.split("-").reverse().join("-"),
-      time: data.time,
-      location: data.location,
-      capacity: Number(data.capacity),
-      description: data.description,
-      image: data.image,
-    });
-
-    navigate("/admin");
-  }
 
   return (
     <section>
@@ -55,6 +105,8 @@ function EditEventPage() {
         onSubmit={handleUpdate}
         onCancel={() => navigate("/admin")}
       />
+
+      {message && <p role="alert">{message}</p>}
     </section>
   );
 }

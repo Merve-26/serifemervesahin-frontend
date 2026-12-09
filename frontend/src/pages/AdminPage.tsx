@@ -1,28 +1,50 @@
 
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useEvents } from "../context/EventsContext";
+import { useAuth } from "../context/AuthContext";
 
 function AdminPage() {
-  const { events, deleteEvent } = useEvents();
+  const { events, deleteEvent, loading } = useEvents();
+  const { user } = useAuth();
+  const [message, setMessage] = useState("");
 
-  const handleDelete = (id: string) => {
+  async function handleDelete(id: string) {
     const confirmed = window.confirm(
       "Bu etkinliği silmek istediğinize emin misiniz?"
     );
 
-    if (confirmed) {
-      deleteEvent(id);
+    if (!confirmed) return;
+
+    setMessage("");
+
+    try {
+      await deleteEvent(id);
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Bir hata oluştu."
+      );
     }
-  };
+  }
+
+  if (loading) {
+    return <p>Yükleniyor...</p>;
+  }
+
+  const myEvents = events.filter((event) => event.owner === user?._id);
 
   return (
     <section>
       <h2>Etkinlik Yönetimi</h2>
 
-      <Link to="/admin/new">Yeni Etkinlik Ekle</Link>
+      <Link to="/admin/new" className="primary-button">
+      Yeni Etkinlik Ekle
+      </Link>
 
-      {events.length === 0 ? (
-        <p>Henüz etkinlik bulunmuyor.</p>
+      {message && <p role="alert">{message}</p>}
+
+      {myEvents.length === 0 ? (
+        <p>Henüz etkinliğiniz bulunmuyor.</p>
       ) : (
         <table>
           <thead>
@@ -35,20 +57,29 @@ function AdminPage() {
           </thead>
 
           <tbody>
-            {events.map((event) => (
-              <tr key={event.id}>
+            {myEvents.map((event) => (
+              <tr key={event._id}>
                 <td>{event.title}</td>
                 <td>{event.category}</td>
                 <td>{event.date}</td>
                 <td>
-                  <Link to={`/admin/${event.id}/edit`}>
-                    Düzenle
-                  </Link>
+  <div className="admin-actions">
+    <Link
+      to={`/admin/${event._id}/edit`}
+      className="action-button edit-button"
+    >
+      Düzenle
+    </Link>
 
-                  <button onClick={() => handleDelete(event.id)}>
-                    Sil
-                  </button>
-                </td>
+    <button
+      type="button"
+      className="action-button delete-button"
+      onClick={() => handleDelete(event._id)}
+    >
+      Sil
+    </button>
+  </div>
+</td>
               </tr>
             ))}
           </tbody>

@@ -6,7 +6,7 @@ import { validateEvent } from "../../utils/validate-event";
 
 interface EventFormProps {
   initialData?: EventFormData;
-  onSubmit: (data: EventFormData) => void;
+  onSubmit: (data: EventFormData) => Promise<void>;
   onCancel?: () => void;
 }
 
@@ -29,8 +29,8 @@ function EventForm({
   const [formData, setFormData] = useState<EventFormData>(
     initialData ?? emptyForm
   );
-
   const [errors, setErrors] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setFormData(initialData ?? emptyForm);
@@ -46,8 +46,10 @@ function EventForm({
     }));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (submitting) return;
 
     const validationErrors = validateEvent(formData);
     setErrors(validationErrors);
@@ -56,14 +58,21 @@ function EventForm({
       return;
     }
 
-    onSubmit(formData);
+    setSubmitting(true);
+
+    try {
+      await onSubmit(formData);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <div>
-        <label>Etkinlik Adı</label>
+        <label htmlFor="title">Etkinlik Adı</label>
         <input
+          id="title"
           type="text"
           value={formData.title}
           onChange={(e) => handleChange("title", e.target.value)}
@@ -71,8 +80,9 @@ function EventForm({
       </div>
 
       <div>
-        <label>Kategori</label>
+        <label htmlFor="category">Kategori</label>
         <select
+          id="category"
           value={formData.category}
           onChange={(e) => handleChange("category", e.target.value)}
         >
@@ -87,8 +97,9 @@ function EventForm({
       </div>
 
       <div>
-        <label>Tarih</label>
+        <label htmlFor="date">Tarih</label>
         <input
+          id="date"
           type="date"
           value={formData.date}
           onChange={(e) => handleChange("date", e.target.value)}
@@ -96,8 +107,9 @@ function EventForm({
       </div>
 
       <div>
-        <label>Saat</label>
+        <label htmlFor="time">Saat</label>
         <input
+          id="time"
           type="time"
           value={formData.time}
           onChange={(e) => handleChange("time", e.target.value)}
@@ -105,8 +117,9 @@ function EventForm({
       </div>
 
       <div>
-        <label>Yer</label>
+        <label htmlFor="location">Yer</label>
         <input
+          id="location"
           type="text"
           value={formData.location}
           onChange={(e) => handleChange("location", e.target.value)}
@@ -114,8 +127,9 @@ function EventForm({
       </div>
 
       <div>
-        <label>Kapasite</label>
+        <label htmlFor="capacity">Kapasite</label>
         <input
+          id="capacity"
           type="number"
           value={formData.capacity}
           onChange={(e) => handleChange("capacity", e.target.value)}
@@ -123,16 +137,18 @@ function EventForm({
       </div>
 
       <div>
-        <label>Açıklama</label>
+        <label htmlFor="description">Açıklama</label>
         <textarea
+          id="description"
           value={formData.description}
           onChange={(e) => handleChange("description", e.target.value)}
         />
       </div>
 
       <div>
-        <label>Görsel URL (isteğe bağlı)</label>
+        <label htmlFor="image">Görsel URL (isteğe bağlı)</label>
         <input
+          id="image"
           type="text"
           value={formData.image ?? ""}
           onChange={(e) => handleChange("image", e.target.value)}
@@ -140,17 +156,19 @@ function EventForm({
       </div>
 
       {errors.length > 0 && (
-        <ul>
+          <ul role="alert">
           {errors.map((error, index) => (
             <li key={index}>{error}</li>
           ))}
         </ul>
       )}
 
-      <button type="submit">Kaydet</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Gönderiliyor..." : "Kaydet"}
+      </button>
 
       {onCancel && (
-        <button type="button" onClick={onCancel}>
+        <button type="button" onClick={onCancel} disabled={submitting}>
           İptal
         </button>
       )}
